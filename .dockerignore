@@ -1,0 +1,37 @@
+# VCS
+.git
+.gitignore
+
+# Python artifacts
+__pycache__
+*.py[cod]
+*.egg-info
+.venv
+venv
+.env
+*.egg
+
+# Tests / coverage
+.pytest_cache
+.ruff_cache
+.mypy_cache
+htmlcov
+.coverage
+.coverage.*
+coverage.xml
+
+# Editor / IDE
+.idea
+.vscode
+
+# OS noise
+.DS_Store
+
+# Persisted state (mounted at runtime)
+data/*
+!data/.gitkeep
+
+# Docker bootstrap files
+Dockerfile
+docker-compose.yml
+.dockerignore

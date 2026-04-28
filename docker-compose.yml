@@ -1,0 +1,21 @@
+services:
+  agent:
+    build: .
+    image: workplace-agent:latest
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ./data:/app/data
+    stdin_open: true
+    tty: true
+
+  tests:
+    image: workplace-agent:latest
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /tmp/data
+    entrypoint: []
+    command: ["pytest", "-ra"]

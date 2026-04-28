@@ -1,0 +1,164 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "workplace-agent"
+version = "0.1.0"
+description = "AI workplace automation agent with a hand-rolled ReAct loop on OpenAI"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "Workplace Agent Team" }]
+keywords = ["ai", "agent", "openai", "react", "automation"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+]
+
+dependencies = [
+    # LLM SDK
+    "openai>=1.54.0",
+    # Observability: wraps the OpenAI client and decorates arun() for tracing.
+    # No-op when LANGSMITH_TRACING is unset, so this stays cheap when off.
+    "langsmith>=0.4.0",
+    # Validation & configuration
+    "pydantic[email]>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    # CLI + UX
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+    # Reliability
+    "tenacity>=9.0.0",
+    # Logging
+    "structlog>=24.4.0",
+]
+
+[project.scripts]
+workplace-agent = "workplace_agent.cli.interactive:app"
+
+[project.urls]
+Homepage = "https://example.com/workplace-agent"
+
+# -----------------------------------------------------------------------------
+# Dev-only dependencies
+# -----------------------------------------------------------------------------
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-cov>=5.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-mock>=3.14.0",
+    "mypy>=1.13.0",
+    "ruff>=0.7.0",
+    "types-python-dateutil>=2.9.0",
+    "pre-commit>=4.0.0",
+]
+
+# -----------------------------------------------------------------------------
+# uv configuration. Primary package manager for this project.
+# Reviewers without uv can use the exported requirements*.txt files (see README).
+# -----------------------------------------------------------------------------
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/workplace_agent"]
+
+# -----------------------------------------------------------------------------
+# Pytest
+# -----------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "-ra",
+    "--strict-markers",
+    "--strict-config",
+    "--cov=workplace_agent",
+    "--cov-report=term-missing",
+    "--cov-report=xml",
+    "--cov-fail-under=80",
+]
+markers = [
+    "unit: fast, isolated tests",
+    "integration: end-to-end flow tests with mocked LLM",
+]
+asyncio_mode = "auto"
+filterwarnings = [
+    # structlog emits a one-time hint inside pytest's capture context about
+    # format_exc_info vs ConsoleRenderer. Harmless: real runs render
+    # exceptions correctly (verified manually).
+    "ignore:Remove `format_exc_info`:UserWarning",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/workplace_agent"]
+omit = [
+    "src/workplace_agent/cli/interactive.py",
+    "src/workplace_agent/__main__.py",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "\\.\\.\\.",
+]
+
+# -----------------------------------------------------------------------------
+# Ruff
+# -----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",  # pycodestyle / pyflakes
+    "I",            # isort
+    "B",            # flake8-bugbear
+    "UP",           # pyupgrade
+    "N",            # pep8-naming
+    "RUF",          # ruff-specific
+    "S",            # bandit
+    "ASYNC",        # async
+    "C4",           # comprehensions
+    "SIM",          # simplify
+]
+ignore = [
+    "S101",  # assert used: fine in tests
+    "N818",  # error classes don't need Error suffix
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+# -----------------------------------------------------------------------------
+# Mypy
+# -----------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+no_implicit_reexport = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+check_untyped_defs = true
+
+# langsmith ships partial stubs. Keep mypy strict on our code, quiet on theirs.
+[[tool.mypy.overrides]]
+module = "langsmith.*"
+ignore_missing_imports = true

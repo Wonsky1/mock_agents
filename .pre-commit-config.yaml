@@ -1,0 +1,43 @@
+# Pre-commit hooks.
+#
+# Install once:       uv run pre-commit install
+# Run on all files:   uv run pre-commit run --all-files
+#
+# `ruff` owns formatting + lint + import sorting (replaces black/isort/autoflake).
+# `mypy` is run locally via `uv` so it sees the exact resolved environment from
+# `uv.lock` (avoids version drift between editor, CI, and pre-commit).
+
+default_stages: [pre-commit]
+default_language_version:
+  python: python3.13
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: debug-statements
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: ["--fix", "--exit-non-zero-on-fix"]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: uv run mypy src
+        language: system
+        pass_filenames: false
+        types: [python]
